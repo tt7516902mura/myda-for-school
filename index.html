@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#f8fafc">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com; frame-src https://*.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';">
+    <link rel="manifest" href="/manifest.json">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="学習ログ">
+    <title>学習ログ - ログイン</title>
+    <!-- ファビコンを設定するコードを追加 -->
+    <link rel="icon" href="/assets/icons/favicon-32.png" type="image/png">
+    <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
+    <link rel="stylesheet" href="/assets/login.css">
+    <link rel="stylesheet" href="/assets/tailwind.css">
+</head>
+<body>
+<div class="card">
+    <div style="text-align:center; margin-bottom: 2rem;">
+        <div style="font-size:1.5rem; font-weight:800; letter-spacing:-0.03em; color:#0f172a;">学習ログ</div>
+        <div id="subtitle" style="font-size:11px; font-weight:700; color:rgba(15,23,42,0.45); margin-top:6px; letter-spacing:0.06em; text-transform:uppercase;">Sign in to your account</div>
+    </div>
+
+    <!-- LOGIN -->
+    <div id="form-login" class="form-section active">
+        <input class="field" type="email" id="l-email" placeholder="メールアドレス" autocomplete="email">
+        <input class="field" type="password" id="l-pass" placeholder="パスワード" autocomplete="current-password">
+        <div class="err" id="l-err"></div>
+        <button class="btn-primary" id="l-btn" data-action="doLogin">サインイン</button>
+        <button class="btn-secondary" data-action="show" data-args="[&quot;register&quot;]">アカウントを作成</button>
+        <div style="text-align:center;">
+            <button class="link-btn" data-action="doReset">パスワードを忘れた？</button>
+        </div>
+    </div>
+
+    <!-- REGISTER -->
+    <div id="form-register" class="form-section">
+        <input class="field" type="email" id="r-email" placeholder="メールアドレス" autocomplete="email">
+        <input class="field" type="password" id="r-pass" placeholder="パスワード（6文字以上）" autocomplete="new-password">
+        <input class="field" type="password" id="r-pass2" placeholder="パスワード（再入力）" autocomplete="new-password">
+        <div class="err" id="r-err"></div>
+        <button class="btn-primary" id="r-btn" data-action="doRegister">アカウント作成</button>
+        <button class="btn-secondary" data-action="show" data-args="[&quot;login&quot;]">サインインに戻る</button>
+    </div>
+
+    <!-- EMAIL VERIFY -->
+    <div id="form-verify" class="form-section">
+        <div style="text-align:center; padding: 8px 0;">
+            <div style="display:flex; justify-content:center; margin-bottom:12px;">
+                <svg width="40" height="40" fill="none" stroke="#0f172a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 4h16v16H4z" stroke-opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
+            </div>
+            <div style="font-size:0.875rem; font-weight:800; color:#0f172a; margin-bottom:8px;">メールを確認してください</div>
+            <div id="verify-email-display" style="font-size:11px; font-weight:700; color:rgba(15,23,42,0.45); margin-bottom:20px; word-break:break-all;"></div>
+            <div style="font-size:11px; font-weight:600; color:rgba(15,23,42,0.5); line-height:1.6; margin-bottom:12px;">
+                認証メールを送信しました。<br>メール内のリンクをクリックしてから<br>下のボタンを押してください。
+            </div>
+            <div style="font-size:11px; font-weight:700; color:#d97706; background:#fffbeb; border:1px solid #fde68a; border-radius:10px; padding:10px 14px; margin-bottom:8px; line-height:1.6;">
+                メールが届かない場合は<br>迷惑メールフォルダもご確認ください
+            </div>
+        </div>
+        <div class="err" id="v-err"></div>
+        <button class="btn-primary" id="v-btn" data-action="checkVerified">認証済みを確認</button>
+        <button class="btn-secondary" id="resend-btn" data-action="resendVerification">認証メールを再送する</button>
+        <div style="text-align:center; margin-top:4px;">
+            <button class="link-btn" data-action="doSignOutFromVerify">別のアカウントでログイン</button>
+        </div>
+    </div>
+</div>
+
+<script src="/assets/actions.js"></script>
+<script src="/assets/sw-register.js"></script>
+<script type="module" src="/assets/login.js"></script>
+</body>
+</html>

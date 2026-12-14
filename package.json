@@ -1,0 +1,11 @@
+{
+  "name": "myda",
+  "private": true,
+  "description": "学習ログアプリ（静的サイト）。Tailwind CSS のビルドと Service Worker の更新用",
+  "scripts": {
+    "build": "node scripts/build.mjs"
+  },
+  "devDependencies": {
+    "tailwindcss": "3.4.19"
+  }
+}

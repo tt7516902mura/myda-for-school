@@ -1,0 +1,109 @@
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        :root { --sat: env(safe-area-inset-top); --sab: env(safe-area-inset-bottom); }
+        *, *::before, *::after { box-sizing: border-box; }
+        html, body {
+            margin: 0; min-height: 100vh;
+            font-family: 'Inter', sans-serif;
+            background: #f8fafc;
+            color: #0f172a;
+            -webkit-font-smoothing: antialiased;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            display: flex; align-items: center; justify-content: center;
+            padding: calc(1.5rem + var(--sat)) 1.5rem calc(1.5rem + var(--sab));
+            min-height: 100dvh;
+        }
+        .card {
+            width: 100%; max-width: 380px;
+            background: #ffffff;
+            border: 1px solid rgba(15,23,42,0.08);
+            border-radius: 28px;
+            padding: 2.5rem 2rem;
+            box-shadow: 0 24px 60px rgba(15,23,42,0.08);
+        }
+        .field {
+            width: 100%;
+            padding: 14px 18px;
+            background: #f8fafc;
+            border: 1.5px solid rgba(15,23,42,0.08);
+            border-radius: 14px;
+            color: #0f172a;
+            font-size: 0.875rem;
+            font-weight: 600;
+            outline: none;
+            transition: border-color 0.2s, background 0.2s;
+            font-family: inherit;
+        }
+        .field::placeholder { color: rgba(15,23,42,0.35); }
+        .field:focus { border-color: rgba(15,23,42,0.18); background: #ffffff; }
+        .btn-primary {
+            width: 100%; padding: 15px;
+            background: #0f172a; color: #ffffff;
+            font-weight: 800; font-size: 0.875rem;
+            border: none; border-radius: 14px;
+            cursor: pointer; transition: all 0.2s;
+            font-family: inherit; letter-spacing: 0.02em;
+        }
+        .btn-primary:hover { background: #111827; }
+        .btn-primary:active { transform: scale(0.97); }
+        .btn-secondary {
+            width: 100%; padding: 14px;
+            background: transparent;
+            color: rgba(15,23,42,0.75);
+            font-weight: 700; font-size: 0.8rem;
+            border: 1.5px solid rgba(15,23,42,0.15);
+            border-radius: 14px; cursor: pointer;
+            transition: all 0.2s; font-family: inherit;
+        }
+        .btn-secondary:hover { border-color: rgba(15,23,42,0.25); color: rgba(15,23,42,0.95); }
+        .btn-secondary:active { transform: scale(0.97); }
+        .err {
+            font-size: 11px; font-weight: 700;
+            color: #dc2626; text-align: center;
+            min-height: 18px;
+        }
+        .spinner {
+            width: 18px; height: 18px;
+            border: 2.5px solid rgba(15,23,42,0.2);
+            border-top-color: #0f172a;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+            display: inline-block; vertical-align: middle;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .form-section { display: none; }
+        .form-section.active { display: flex; flex-direction: column; gap: 12px; }
+        .link-btn {
+            background: none;
+            border: none;
+            color: #0f172a;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: inherit;
+            text-decoration: none;
+            padding: 4px 0;
+            transition: opacity 0.2s;
+        }
+
+        .link-btn:hover {
+            opacity: 0.7;
+        }
+        /* ソーシャルログイン */
+        /* bg decoration */
+        body::before {
+            content: '';
+            position: fixed; inset: 0; z-index: -1;
+            background:
+                radial-gradient(ellipse 60% 50% at 20% 20%, rgba(15,23,42,0.05) 0%, transparent 60%),
+                radial-gradient(ellipse 50% 40% at 80% 80%, rgba(15,23,42,0.03) 0%, transparent 60%);
+        }
+    
+
+/* ピンチ拡大を許可したため、iPhoneで入力欄をタップしたときに画面が勝手に拡大されないよう、
+   入力欄の文字は16px以上にする*/
+@supports (-webkit-touch-callout: none) {
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]),
+    select, textarea { font-size: 16px; }
+}

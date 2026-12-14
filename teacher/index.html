@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#f8fafc">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com; frame-src https://*.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';">
+    <title>管理パネル</title>
+    <link rel="icon" href="/assets/icons/favicon-32.png" type="image/png">
+    <link rel="stylesheet" href="/assets/tools.css">
+    <link rel="stylesheet" href="/assets/tailwind.css">
+</head>
+<body>
+<script src="/assets/dark-boot.js"></script>
+<div id="gate" class="fixed inset-0 flex items-center justify-center" style="background:var(--bg); z-index:100;">
+    <div id="gate-msg" class="flex items-center gap-3 text-xs font-bold text-slate-400">
+        <span class="spinner"></span><span>確認中...</span>
+    </div>
+</div>
+<main id="app" class="hidden max-w-3xl mx-auto w-full">
+    <div class="flex items-center justify-between mb-6 pt-2">
+        <div>
+            <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">管理パネル</h1>
+            <p id="who" class="text-xs font-bold text-slate-400 mt-0.5 truncate"></p>
+        </div>
+        <button id="logout-btn" type="button" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-500 font-bold rounded-2xl transition-all text-xs shrink-0">ログアウト</button>
+    </div>
+
+    <p id="msg" class="text-xs font-bold text-red-500 mb-4 min-h-[16px]"></p>
+
+    <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm mb-5">
+        <h2 class="text-sm font-extrabold text-slate-900 mb-4">表示名</h2>
+        <div class="flex gap-2">
+            <input id="my-name" type="text" maxlength="30" autocomplete="off" class="flex-1 w-full px-3 py-3 rounded-2xl border-2 border-slate-100 bg-slate-50 font-bold text-slate-700 focus:outline-none focus:border-slate-900 transition-all text-sm">
+            <button id="save-name-btn" type="button" class="px-5 py-3 bg-slate-900 text-white font-bold rounded-2xl text-xs transition-all active:scale-95 shrink-0">保存</button>
+        </div>
+    </div>
+
+    <div id="principal-area" class="hidden">
+        <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm mb-5">
+            <h2 class="text-sm font-extrabold text-slate-900 mb-4">先生</h2>
+            <div id="staff-list" class="space-y-3 mb-5"></div>
+            <div class="space-y-2">
+                <input id="staff-email" type="email" autocomplete="off" class="w-full px-3 py-3 rounded-2xl border-2 border-slate-100 bg-slate-50 font-bold text-slate-700 focus:outline-none focus:border-slate-900 transition-all text-sm" placeholder="先生のメールアドレス">
+                <div class="flex gap-2">
+                    <input id="staff-name" type="text" maxlength="30" autocomplete="off" class="flex-1 w-full px-3 py-3 rounded-2xl border-2 border-slate-100 bg-slate-50 font-bold text-slate-700 focus:outline-none focus:border-slate-900 transition-all text-sm" placeholder="表示名">
+                    <button id="add-staff-btn" type="button" class="px-5 py-3 bg-slate-900 text-white font-bold rounded-2xl text-xs transition-all active:scale-95 shrink-0">追加</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm mb-5">
+            <h2 class="text-sm font-extrabold text-slate-900 mb-4">年度替わり</h2>
+            <div class="space-y-2">
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-400 mb-1">移動元のクラス</label>
+                    <select id="move-from" class="w-full px-3 py-3 rounded-2xl border-2 border-slate-100 bg-slate-50 font-bold text-slate-700 focus:outline-none focus:border-slate-900 transition-all text-sm"></select>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-400 mb-1">移動先のクラス</label>
+                    <select id="move-to" class="w-full px-3 py-3 rounded-2xl border-2 border-slate-100 bg-slate-50 font-bold text-slate-700 focus:outline-none focus:border-slate-900 transition-all text-sm"></select>
+                </div>
+                <div class="flex gap-2 pt-2">
+                    <button id="move-all-btn" type="button" class="px-5 py-3 bg-slate-900 text-white font-bold rounded-2xl text-xs transition-all active:scale-95 shrink-0">全員を移動</button>
+                    <button id="clear-all-btn" type="button" class="px-3 py-2 bg-slate-100 hover:bg-red-50 text-slate-500 hover:text-red-500 font-bold rounded-2xl transition-all text-xs shrink-0">全員を外す</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm mb-5">
+        <h2 id="classes-title" class="text-sm font-extrabold text-slate-900 mb-4">担当クラス</h2>
+        <div id="class-list" class="flex flex-wrap gap-2 mb-5"></div>
+        <div class="flex gap-2">
+            <input id="new-class-name" type="text" maxlength="40" autocomplete="off" class="flex-1 w-full px-3 py-3 rounded-2xl border-2 border-slate-100 bg-slate-50 font-bold text-slate-700 focus:outline-none focus:border-slate-900 transition-all text-sm" placeholder="クラス名">
+            <button id="create-class-btn" type="button" class="px-5 py-3 bg-slate-900 text-white font-bold rounded-2xl text-xs transition-all active:scale-95 shrink-0">作成</button>
+        </div>
+    </div>
+
+    <div id="class-detail" class="hidden bg-white rounded-3xl p-6 border border-slate-200 shadow-sm mb-5">
+        <div class="flex items-start justify-between gap-3 mb-1">
+            <h2 id="class-title" class="text-lg font-extrabold text-slate-900"></h2>
+            <button id="reload-btn" type="button" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-500 font-bold rounded-2xl transition-all text-xs shrink-0">更新</button>
+        </div>
+        <div class="flex items-center gap-3 mb-4">
+            <p id="class-code" class="text-2xl font-extrabold tracking-widest text-slate-900 select-all"></p>
+            <button id="copy-code-btn" type="button" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-500 font-bold rounded-2xl transition-all text-xs shrink-0">コピー</button>
+        </div>
+        <div class="flex gap-2 mb-5">
+            <button id="rename-btn" type="button" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-500 font-bold rounded-2xl transition-all text-xs shrink-0">クラス名を変更</button>
+            <button id="delete-class-btn" type="button" class="px-3 py-2 bg-slate-100 hover:bg-red-50 text-slate-500 hover:text-red-500 font-bold rounded-2xl transition-all text-xs shrink-0">クラスを削除</button>
+        </div>
+
+        <div id="assign-teachers" class="hidden mb-5">
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">担任の先生</label>
+            <div id="teacher-checks" class="flex flex-wrap gap-x-4 gap-y-2 mb-2"></div>
+            <button id="save-teachers-btn" type="button" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-500 font-bold rounded-2xl transition-all text-xs shrink-0">担任を保存</button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 mb-3">
+            <div>
+                <label class="block text-[11px] font-bold text-slate-400 mb-1">週の目標（時間）</label>
+                <input id="goal-hours" type="number" min="0" max="168" step="0.5" class="w-full px-3 py-3 rounded-2xl border-2 border-slate-100 bg-slate-50 font-bold text-slate-700 focus:outline-none focus:border-slate-900 transition-all text-sm">
+            </div>
+            <div></div>
+            <div>
+                <label class="block text-[11px] font-bold text-slate-400 mb-1">試験名</label>
+                <input id="exam-name" type="text" maxlength="30" autocomplete="off" class="w-full px-3 py-3 rounded-2xl border-2 border-slate-100 bg-slate-50 font-bold text-slate-700 focus:outline-none focus:border-slate-900 transition-all text-sm">
+            </div>
+            <div>
+                <label class="block text-[11px] font-bold text-slate-400 mb-1">試験日</label>
+                <input id="exam-date" type="date" class="w-full px-3 py-3 rounded-2xl border-2 border-slate-100 bg-slate-50 font-bold text-slate-700 focus:outline-none focus:border-slate-900 transition-all text-sm">
+            </div>
+        </div>
+        <button id="save-settings-btn" type="button" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-500 font-bold rounded-2xl transition-all text-xs shrink-0 mb-6">設定を保存</button>
+
+        <div class="flex flex-wrap items-center gap-2 mb-3">
+            <button id="period-week" type="button" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-500 font-bold rounded-2xl transition-all text-xs shrink-0">今週</button>
+            <button id="period-lastweek" type="button" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-500 font-bold rounded-2xl transition-all text-xs shrink-0">先週</button>
+            <button id="period-month" type="button" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-500 font-bold rounded-2xl transition-all text-xs shrink-0">今月</button>
+            <button id="csv-btn" type="button" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-500 font-bold rounded-2xl transition-all text-xs shrink-0 ml-auto">CSV</button>
+        </div>
+        <p id="member-count" class="text-[11px] font-bold text-slate-400 mb-3"></p>
+        <div class="overflow-x-auto -mx-2 px-2">
+            <table id="week-table" class="w-full text-xs font-bold text-slate-700 border-collapse"></table>
+        </div>
+    </div>
+
+    <div id="student-detail" class="hidden bg-white rounded-3xl p-6 border border-slate-200 shadow-sm mb-5">
+        <div class="flex items-start justify-between gap-3 mb-4">
+            <h2 id="student-title" class="text-sm font-extrabold text-slate-900"></h2>
+            <button id="remove-btn" type="button" class="px-3 py-2 bg-slate-100 hover:bg-red-50 text-slate-500 hover:text-red-500 font-bold rounded-2xl transition-all text-xs shrink-0">クラスから外す</button>
+        </div>
+        <div id="student-move-wrap" class="hidden flex gap-2 mb-5">
+            <select id="student-move-to" class="flex-1 w-full px-3 py-3 rounded-2xl border-2 border-slate-100 bg-slate-50 font-bold text-slate-700 focus:outline-none focus:border-slate-900 transition-all text-sm"></select>
+            <button id="student-move-btn" type="button" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-500 font-bold rounded-2xl transition-all text-xs shrink-0">移す</button>
+        </div>
+        <div id="student-log" class="space-y-4"></div>
+    </div>
+
+    <div id="notice-card" class="hidden bg-white rounded-3xl p-6 border border-slate-200 shadow-sm mb-5">
+        <h2 class="text-sm font-extrabold text-slate-900 mb-4">お知らせ</h2>
+        <textarea id="notice-text" rows="3" maxlength="300" class="w-full px-3 py-3 rounded-2xl border-2 border-slate-100 bg-slate-50 font-bold text-slate-700 focus:outline-none focus:border-slate-900 transition-all text-sm mb-2"></textarea>
+        <button id="post-notice-btn" type="button" class="px-5 py-3 bg-slate-900 text-white font-bold rounded-2xl text-xs transition-all active:scale-95 shrink-0 mb-5">投稿</button>
+        <div id="notice-list" class="space-y-3"></div>
+    </div>
+
+    <div id="assign-card" class="hidden bg-white rounded-3xl p-6 border border-slate-200 shadow-sm mb-5">
+        <h2 class="text-sm font-extrabold text-slate-900 mb-4">課題</h2>
+        <div class="space-y-2 mb-5">
+            <input id="as-title" type="text" maxlength="40" autocomplete="off" class="w-full px-3 py-3 rounded-2xl border-2 border-slate-100 bg-slate-50 font-bold text-slate-700 focus:outline-none focus:border-slate-900 transition-all text-sm" placeholder="課題名">
+            <div class="grid grid-cols-3 gap-2">
+                <input id="as-subject" type="text" maxlength="10" autocomplete="off" class="w-full px-3 py-3 rounded-2xl border-2 border-slate-100 bg-slate-50 font-bold text-slate-700 focus:outline-none focus:border-slate-900 transition-all text-sm" placeholder="科目">
+                <input id="as-minutes" type="number" min="0" max="1440" class="w-full px-3 py-3 rounded-2xl border-2 border-slate-100 bg-slate-50 font-bold text-slate-700 focus:outline-none focus:border-slate-900 transition-all text-sm" placeholder="目標（分）">
+                <input id="as-due" type="date" class="w-full px-3 py-3 rounded-2xl border-2 border-slate-100 bg-slate-50 font-bold text-slate-700 focus:outline-none focus:border-slate-900 transition-all text-sm">
+            </div>
+            <button id="post-assign-btn" type="button" class="px-5 py-3 bg-slate-900 text-white font-bold rounded-2xl text-xs transition-all active:scale-95 shrink-0">追加</button>
+        </div>
+        <div id="assign-list" class="space-y-3"></div>
+    </div>
+</main>
+<script type="module" src="/assets/teacher.js"></script>
+</body>
+</html>

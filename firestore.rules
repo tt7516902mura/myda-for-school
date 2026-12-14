@@ -1,0 +1,339 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdminUser() {
+      return signedIn()
+        && get(
+          /databases/$(database)/documents/users/$(request.auth.uid)
+        ).data.isAdmin == true;
+    }
+
+    // メール認証が済んだアカウントか
+    function verifiedUser() {
+      return signedIn() && request.auth.token.email_verified == true;
+    }
+
+    // クラス機能を使えるメールアドレスの範囲。
+    // 学園のアカウントだけに限定するときは、下の return を書き換える
+    function schoolEmailOk() {
+      return true;
+      // 例：return request.auth.token.email.matches('.*@example[.]ed[.]jp');
+    }
+
+    function myEmail() {
+      return request.auth.token.email.lower();
+    }
+
+    // 先生・校長の名簿 staff/{メールアドレス} に載っているか。名簿は校長だけが書き換える
+    function isStaff() {
+      return verifiedUser()
+        && exists(/databases/$(database)/documents/staff/$(myEmail()));
+    }
+
+    function isPrincipal() {
+      return isStaff()
+        && get(
+          /databases/$(database)/documents/staff/$(myEmail())
+        ).data.role == 'principal';
+    }
+
+    function validText(s, max) {
+      return s is string && s.size() > 0 && s.size() <= max;
+    }
+
+    // このクラスの担任の先生、または校長か
+    function isClassStaff(classId) {
+      return isStaff()
+        && (
+          isPrincipal()
+          || myEmail() in get(
+            /databases/$(database)/documents/classes/$(classId)
+          ).data.teacherEmails
+        );
+    }
+
+    // 生徒の学習記録を読めるのは、その生徒が参加しているクラスの担任だけ。
+    // 生徒が合計時間だけの共有にしているときは読めない
+    function isTeacherOfStudent(studentId) {
+      let classId = get(
+        /databases/$(database)/documents/users/$(studentId)
+      ).data.get('classId', '');
+      return isStaff()
+        && classId != ''
+        && exists(/databases/$(database)/documents/classes/$(classId)/members/$(studentId))
+        && get(
+          /databases/$(database)/documents/classes/$(classId)/members/$(studentId)
+        ).data.get('share', 'all') == 'all'
+        && myEmail() in get(
+          /databases/$(database)/documents/classes/$(classId)
+        ).data.teacherEmails;
+    }
+
+    function memberFieldsOk(d) {
+      return d.keys().hasOnly(['name', 'joinedAt', 'share'])
+        && d.keys().hasAll(['name', 'joinedAt'])
+        && validText(d.name, 30)
+        && d.joinedAt is number
+        && (!('share' in d) || d.share in ['all', 'total']);
+    }
+
+    function classFieldsOk(d) {
+      return d.keys().hasOnly(['name', 'teacherEmails', 'createdAt', 'goalMinutes', 'examName', 'examDate'])
+        && d.keys().hasAll(['name', 'teacherEmails', 'createdAt'])
+        && validText(d.name, 40)
+        && d.teacherEmails is list
+        && d.teacherEmails.size() >= 1
+        && d.teacherEmails.size() <= 20
+        && d.createdAt is number
+        && (!('goalMinutes' in d) || (d.goalMinutes is number && d.goalMinutes >= 0 && d.goalMinutes <= 10080))
+        && (!('examName' in d) || (d.examName is string && d.examName.size() <= 30))
+        && (!('examDate' in d) || (d.examDate is string && d.examDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')));
+    }
+
+    // ───── users/{uid}─────
+    match /users/{userId} {
+
+      allow read, delete: if signedIn()
+                           && request.auth.uid == userId;
+
+      // 新規作成時、isAdmin を true にして自分で管理者になりすますことを防ぐ
+      allow create: if signedIn()
+                    && request.auth.uid == userId
+                    && (
+                      !('isAdmin' in request.resource.data)
+                      || request.resource.data.isAdmin == false
+                    )
+                    && request.resource.data.size() <= 40;
+
+      // isAdmin フィールドは自分自身では変更できない。
+      // 校長は、生徒をクラス替えするときだけ classId を書き換えられる
+      allow update: if (
+                      signedIn()
+                      && request.auth.uid == userId
+                      && request.resource.data.get('isAdmin', false)
+                         == resource.data.get('isAdmin', false)
+                      && request.resource.data.size() <= 40
+                    )
+                    || (
+                      isPrincipal()
+                      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['classId'])
+                      && request.resource.data.classId is string
+                    );
+    }
+
+    // ───── 先生が読めるのは、担当クラスの生徒の「学習記録」だけ ─────
+    // 起床・就寝・スクリーンタイムは days/{date} 本体にあるので、先生には見えない
+    match /users/{userId}/days/{date}/tasks/{taskId} {
+      allow read: if isTeacherOfStudent(userId);
+    }
+
+    // ───── users/{uid}/ 以下─────
+    match /users/{userId}/{subcollection}/{document=**} {
+
+      allow read, delete: if signedIn()
+                           && request.auth.uid == userId;
+
+      // 1ドキュメントあたりのフィールド数に上限を設け、
+      // 悪意のある登録ユーザーが1件のドキュメントに大量の無意味な
+      // フィールドを詰め込んでストレージ/課金を浪費させる手口を防ぐ
+      // ※ create と update の両方にかける。create を別のルールで許可すると、
+      //   ルールは OR で評価されるため、この上限をすり抜けられてしまう
+      allow create, update: if signedIn()
+                            && request.auth.uid == userId
+                            && request.resource.data.size() <= 40;
+    }
+
+    // ───── staff/{メールアドレス}─────
+    // 校長は Firebase コンソールで1件だけ作る。先生の追加と削除は校長が画面から行う。
+    // 先生は自分の表示名だけ変えられる
+    match /staff/{email} {
+      allow get: if verifiedUser()
+                 && (email == myEmail() || isPrincipal());
+
+      allow list: if isPrincipal();
+
+      allow create: if isPrincipal()
+                    && request.resource.data.keys().hasOnly(['role', 'name', 'addedAt'])
+                    && request.resource.data.role == 'teacher'
+                    && validText(request.resource.data.name, 30)
+                    && request.resource.data.addedAt is number
+                    && email == email.lower()
+                    && email.matches('^[^@ ]+@[^@ ]+$');
+
+      allow update: if verifiedUser()
+                    && (email == myEmail() || isPrincipal())
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
+                    && validText(request.resource.data.name, 30);
+
+      allow delete: if isPrincipal()
+                    && resource.data.role == 'teacher';
+    }
+
+    // ───── classes/{クラスコード}─────
+    // ドキュメントID がそのまま参加コード。コードを知っている人だけが get できる
+    match /classes/{classId} {
+      allow get: if verifiedUser() && schoolEmailOk();
+
+      allow list: if isStaff()
+                  && (isPrincipal() || myEmail() in resource.data.teacherEmails);
+
+      allow create: if isStaff()
+                    && classFieldsOk(request.resource.data)
+                    && (isPrincipal() || request.resource.data.teacherEmails == [myEmail()]);
+
+      allow update: if isClassStaff(classId)
+                    && classFieldsOk(request.resource.data)
+                    && request.resource.data.createdAt == resource.data.createdAt
+                    && (isPrincipal() || request.resource.data.teacherEmails == resource.data.teacherEmails);
+
+      allow delete: if isClassStaff(classId);
+
+      match /members/{memberId} {
+        allow read: if verifiedUser()
+                    && (request.auth.uid == memberId || isClassStaff(classId));
+
+        // 生徒が自分を登録する。校長は、生徒をクラス替えするときに登録できる
+        allow create, update: if memberFieldsOk(request.resource.data)
+                              && exists(/databases/$(database)/documents/classes/$(classId))
+                              && (
+                                (
+                                  verifiedUser()
+                                  && schoolEmailOk()
+                                  && request.auth.uid == memberId
+                                )
+                                || isPrincipal()
+                              );
+
+        allow delete: if verifiedUser()
+                      && (request.auth.uid == memberId || isClassStaff(classId));
+
+        // 合計時間だけを共有する生徒の、日ごとの合計
+        match /totals/{date} {
+          allow read: if verifiedUser()
+                      && (request.auth.uid == memberId || isClassStaff(classId));
+
+          allow create, update: if verifiedUser()
+                                && request.auth.uid == memberId
+                                && exists(/databases/$(database)/documents/classes/$(classId)/members/$(memberId))
+                                && request.resource.data.keys().hasOnly(['seconds'])
+                                && request.resource.data.seconds is number
+                                && request.resource.data.seconds >= 0
+                                && request.resource.data.seconds <= 86400
+                                && date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+
+          allow delete: if verifiedUser()
+                        && (request.auth.uid == memberId || isClassStaff(classId));
+        }
+      }
+
+      match /notices/{noticeId} {
+        allow read: if verifiedUser()
+                    && (
+                      isClassStaff(classId)
+                      || exists(/databases/$(database)/documents/classes/$(classId)/members/$(request.auth.uid))
+                    );
+
+        allow create: if isClassStaff(classId)
+                      && request.resource.data.keys().hasOnly(['text', 'by', 'createdAt'])
+                      && validText(request.resource.data.text, 300)
+                      && validText(request.resource.data.by, 30)
+                      && request.resource.data.createdAt is number;
+
+        allow delete: if isClassStaff(classId);
+      }
+
+      match /assignments/{assignmentId} {
+        allow read: if verifiedUser()
+                    && (
+                      isClassStaff(classId)
+                      || exists(/databases/$(database)/documents/classes/$(classId)/members/$(request.auth.uid))
+                    );
+
+        allow create: if isClassStaff(classId)
+                      && request.resource.data.keys().hasOnly(['title', 'subject', 'targetMinutes', 'due', 'createdAt'])
+                      && request.resource.data.keys().hasAll(['title', 'due', 'createdAt'])
+                      && validText(request.resource.data.title, 40)
+                      && (!('subject' in request.resource.data)
+                          || (request.resource.data.subject is string && request.resource.data.subject.size() <= 10))
+                      && (!('targetMinutes' in request.resource.data)
+                          || (request.resource.data.targetMinutes is number
+                              && request.resource.data.targetMinutes >= 0
+                              && request.resource.data.targetMinutes <= 1440))
+                      && request.resource.data.due is string
+                      && request.resource.data.due.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+                      && request.resource.data.createdAt is number;
+
+        allow delete: if isClassStaff(classId);
+      }
+    }
+
+    // ───── ご意見の連投制限用─────
+    // ご意見の送信と同じバッチで書き込まれ、前回から60秒以上あいていないと書き込めない。
+    // 時刻は必ずサーバー時刻で、利用者が巻き戻すことはできない。
+    match /rateLimits/{userId} {
+
+      allow create: if signedIn()
+                    && request.auth.uid == userId
+                    && request.resource.data.keys().hasOnly(['lastFeedbackAt'])
+                    && request.resource.data.lastFeedbackAt == request.time;
+
+      allow update: if signedIn()
+                    && request.auth.uid == userId
+                    && request.resource.data.keys().hasOnly(['lastFeedbackAt'])
+                    && request.resource.data.lastFeedbackAt == request.time
+                    && resource.data.lastFeedbackAt < request.time - duration.value(60, 's');
+
+      // 連投制限をリセットする目的で消せないよう、60秒たってからのみ削除できる
+      allow delete: if signedIn()
+                    && request.auth.uid == userId
+                    && (
+                      resource == null
+                      || resource.data.lastFeedbackAt < request.time - duration.value(60, 's')
+                    );
+    }
+
+    // ───── feedback─────
+    match /feedback/{id} {
+
+      // 本人のUIDで、決められた項目だけ・1000文字以内・返信欄は空のまま作成できる
+      // さらに、同じバッチで rateLimits/{uid} が今の時刻に更新されていること
+      //を条件にして、連投を防ぐ
+      allow create: if signedIn()
+                    && request.resource.data.uid == request.auth.uid
+                    && request.resource.data.keys().hasOnly(
+                         ['uid', 'email', 'nickname', 'message',
+                          'createdAt', 'reply', 'repliedAt', 'replyRead']
+                       )
+                    && request.resource.data.message is string
+                    && request.resource.data.message.size() > 0
+                    && request.resource.data.message.size() <= 1000
+                    && request.resource.data.get('reply', null) == null
+                    && request.resource.data.get('repliedAt', null) == null
+                    && getAfter(
+                         /databases/$(database)/documents/rateLimits/$(request.auth.uid)
+                       ).data.lastFeedbackAt == request.time;
+
+      allow read: if isAdminUser()
+                  || resource.data.uid == request.auth.uid;
+
+      allow update: if isAdminUser()
+                    || (
+                      resource.data.uid == request.auth.uid
+                      && request.resource.data
+                        .diff(resource.data)
+                        .affectedKeys()
+                        .hasOnly(['replyRead'])
+                    );
+
+      // 管理者は削除できる。利用者も、自分のご意見はアカウント削除などのときに削除できる
+      allow delete: if isAdminUser()
+                    || resource.data.uid == request.auth.uid;
+    }
+  }
+}

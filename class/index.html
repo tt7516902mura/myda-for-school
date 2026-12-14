@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#f8fafc">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com; frame-src https://*.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';">
+    <title>クラス</title>
+    <link rel="icon" href="/assets/icons/favicon-32.png" type="image/png">
+    <link rel="stylesheet" href="/assets/tools.css">
+    <link rel="stylesheet" href="/assets/tailwind.css">
+</head>
+<body>
+<script src="/assets/dark-boot.js"></script>
+<div id="gate" class="fixed inset-0 flex items-center justify-center" style="background:var(--bg); z-index:100;">
+    <div id="gate-msg" class="flex items-center gap-3 text-xs font-bold text-slate-400">
+        <span class="spinner"></span><span>確認中...</span>
+    </div>
+</div>
+<main id="app" class="hidden max-w-lg mx-auto w-full">
+    <div class="flex items-center justify-between mb-6 pt-2">
+        <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">クラス</h1>
+        <a href="/dash/index.html" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-500 font-bold rounded-2xl transition-all text-xs">アプリに戻る</a>
+    </div>
+
+    <p id="msg" class="text-xs font-bold text-red-500 mb-4 min-h-[16px]"></p>
+
+    <div id="joined" class="hidden bg-white rounded-3xl p-6 border border-slate-200 shadow-sm mb-5">
+        <p id="current-name" class="text-xl font-extrabold text-slate-900 mb-1"></p>
+        <p id="current-as" class="text-[11px] font-bold text-slate-400 mb-1"></p>
+        <p id="exam-line" class="hidden text-sm font-extrabold text-slate-900 mt-3"></p>
+        <div class="mt-5 mb-5">
+            <label class="block text-[11px] font-bold text-slate-400 mb-2">先生への共有</label>
+            <div class="flex gap-2">
+                <select id="share-select" class="flex-1 w-full px-3 py-3 rounded-2xl border-2 border-slate-100 bg-slate-50 font-bold text-slate-700 focus:outline-none focus:border-slate-900 transition-all text-sm">
+                    <option value="all">学習内容も共有</option>
+                    <option value="total">合計時間だけ共有</option>
+                </select>
+                <button id="save-share-btn" type="button" class="px-4 py-3 bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold rounded-2xl transition-all text-xs shrink-0">保存</button>
+            </div>
+        </div>
+        <button id="leave-btn" type="button" class="w-full py-3 bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold rounded-2xl transition-all text-xs">このクラスから抜ける</button>
+    </div>
+
+    <div id="join-form" class="hidden bg-white rounded-3xl p-6 border border-slate-200 shadow-sm mb-5">
+        <h2 class="text-sm font-extrabold text-slate-900 mb-5">クラスに参加する</h2>
+        <div class="space-y-4">
+            <div>
+                <label class="block text-[11px] font-bold text-slate-400 mb-2">クラスコード</label>
+                <input id="code" type="text" maxlength="8" autocomplete="off" autocapitalize="characters" class="w-full px-3 py-3 rounded-2xl border-2 border-slate-100 bg-slate-50 font-bold text-slate-700 focus:outline-none focus:border-slate-900 transition-all text-sm">
+            </div>
+            <div>
+                <label class="block text-[11px] font-bold text-slate-400 mb-2">表示名</label>
+                <input id="display-name" type="text" maxlength="30" autocomplete="off" class="w-full px-3 py-3 rounded-2xl border-2 border-slate-100 bg-slate-50 font-bold text-slate-700 focus:outline-none focus:border-slate-900 transition-all text-sm">
+            </div>
+            <div>
+                <label class="block text-[11px] font-bold text-slate-400 mb-2">先生への共有</label>
+                <select id="join-share" class="w-full px-3 py-3 rounded-2xl border-2 border-slate-100 bg-slate-50 font-bold text-slate-700 focus:outline-none focus:border-slate-900 transition-all text-sm">
+                    <option value="all">学習内容も共有</option>
+                    <option value="total">合計時間だけ共有</option>
+                </select>
+            </div>
+            <button id="join-btn" type="button" class="w-full py-4 bg-slate-900 text-white font-bold rounded-2xl text-xs transition-all active:scale-95">参加する</button>
+        </div>
+    </div>
+
+    <div id="notice-card" class="hidden bg-white rounded-3xl p-6 border border-slate-200 shadow-sm mb-5">
+        <h2 class="text-sm font-extrabold text-slate-900 mb-4">お知らせ</h2>
+        <div id="notice-list" class="space-y-3"></div>
+    </div>
+
+    <div id="assign-card" class="hidden bg-white rounded-3xl p-6 border border-slate-200 shadow-sm mb-5">
+        <h2 class="text-sm font-extrabold text-slate-900 mb-4">課題</h2>
+        <div id="assign-list" class="space-y-3"></div>
+    </div>
+
+    <p class="text-[11px] font-bold text-slate-400 leading-relaxed mb-5">先生に見えるのは学習記録だけです。起床・就寝時刻とスクリーンタイムは見えません。</p>
+
+    <a id="teacher-link" href="/teacher/index.html" class="hidden block text-center py-4 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold rounded-2xl transition-all text-sm border border-slate-100">管理パネルを開く</a>
+</main>
+<script type="module" src="/assets/class.js"></script>
+</body>
+</html>

@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#f8fafc">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com; frame-src https://*.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';">
+    <link rel="manifest" href="/manifest.json">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="学習ログ">
+    <title>学習ログ</title>
+    <link rel="icon" href="/assets/icons/favicon-32.png" type="image/png">
+    <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
+    <link rel="stylesheet" href="/assets/dash.css">
+    <link rel="stylesheet" href="/assets/tailwind.css">
+</head>
+<body>
+<script src="/assets/dark-boot.js"></script>
+
+<div class="max-w-4xl mx-auto w-full overflow-x-hidden">
+    <div class="flex items-center justify-between mb-6 pt-2">
+        <div>
+            <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">学習ログ</h1>
+            <p id="dateDisplay" class="text-xs font-bold text-slate-400 mt-0.5 uppercase tracking-wider"></p>
+        </div>
+        <div class="flex items-center gap-2">
+            <div class="flex items-center gap-1.5 text-[10px] font-bold text-slate-400" id="sync-wrap">
+                <div id="sync-dot"></div><span id="sync-txt"></span>
+            </div>
+            <div id="user-badge" class="hidden text-[10px] font-bold text-slate-400 bg-slate-100 px-3 py-1.5 rounded-full max-w-[110px] truncate"></div>
+        </div>
+    </div>
+
+    <!-- LOG PAGE -->
+    <div id="page-log" class="page-content active">
+        <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm mb-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+                <h2 class="text-xs font-extrabold text-slate-400 uppercase tracking-widest">今日の総学習時間</h2>
+                <span id="totalDisplay" class="text-4xl font-extrabold text-slate-900 tracking-tighter sm:text-5xl">00:00:00</span>
+            </div>
+            <div id="summaryContainer" class="grid grid-cols-2 gap-3 sm:grid-cols-3"></div>
+        </div>
+
+        <!-- 生活ログカード -->
+        <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm mb-5">
+            <h2 class="text-xs font-extrabold text-slate-400 uppercase tracking-widest mb-4">生活ログ</h2>
+            <div class="flex flex-col gap-3">
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">起床時間</label>
+                    <div class="flex gap-2 items-center">
+                        <select id="lifeWakeH" class="flex-1 px-3 py-3 rounded-2xl border-2 border-slate-100 bg-slate-50 font-bold text-slate-700 focus:outline-none focus:border-slate-900 transition-all text-sm cursor-pointer"></select>
+                        <span class="font-extrabold text-slate-400 shrink-0">時</span>
+                        <select id="lifeWakeM" class="flex-1 px-3 py-3 rounded-2xl border-2 border-slate-100 bg-slate-50 font-bold text-slate-700 focus:outline-none focus:border-slate-900 transition-all text-sm cursor-pointer"></select>
+                        <span class="font-extrabold text-slate-400 shrink-0">分</span>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">就寝時間</label>
+                    <div class="flex gap-2 items-center">
+                        <select id="lifeSleepH" class="flex-1 px-3 py-3 rounded-2xl border-2 border-slate-100 bg-slate-50 font-bold text-slate-700 focus:outline-none focus:border-slate-900 transition-all text-sm cursor-pointer"></select>
+                        <span class="font-extrabold text-slate-400 shrink-0">時</span>
+                        <select id="lifeSleepM" class="flex-1 px-3 py-3 rounded-2xl border-2 border-slate-100 bg-slate-50 font-bold text-slate-700 focus:outline-none focus:border-slate-900 transition-all text-sm cursor-pointer"></select>
+                        <span class="font-extrabold text-slate-400 shrink-0">分</span>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">スクリーンタイム</label>
+                    <div class="flex gap-2 items-center">
+                        <select id="lifeScreenH" class="flex-1 px-3 py-3 rounded-2xl border-2 border-slate-100 bg-slate-50 font-bold text-slate-700 focus:outline-none focus:border-slate-900 transition-all text-sm cursor-pointer"></select>
+                        <span class="font-extrabold text-slate-400 shrink-0">時間</span>
+                        <select id="lifeScreenM" class="flex-1 px-3 py-3 rounded-2xl border-2 border-slate-100 bg-slate-50 font-bold text-slate-700 focus:outline-none focus:border-slate-900 transition-all text-sm cursor-pointer"></select>
+                        <span class="font-extrabold text-slate-400 shrink-0">分</span>
+                    </div>
+                </div>
+            </div>
+            <button data-action="saveLifeLog" class="mt-4 w-full py-3.5 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-2xl transition-all text-xs active:scale-95">保存する</button>
+        </div>
+
+        <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm mb-6">
+            <div class="flex flex-col gap-3">
+                <input type="text" id="taskNameInput" placeholder="学習内容を入力"
+                       class="w-full px-5 py-4 rounded-2xl border-2 border-slate-100 bg-slate-50 font-bold placeholder:text-slate-300 focus:outline-none focus:border-slate-900 focus:bg-white transition-all text-sm">
+                <div class="flex gap-3">
+                    <select id="taskTagInput" class="flex-1 px-4 py-4 rounded-2xl border-2 border-slate-100 bg-slate-50 font-bold text-slate-700 focus:outline-none focus:border-slate-900 transition-all text-sm appearance-none cursor-pointer">
+                        <option value="国語">国語</option><option value="数学">数学</option>
+                        <option value="英語">英語</option><option value="社会">社会</option>
+                        <option value="理科">理科</option><option value="その他" selected>その他</option>
+                    </select>
+                    <button data-action="createTask" class="px-7 py-4 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-2xl transition-all text-sm active:scale-95">追加</button>
+                </div>
+                <button data-action="openManualModal" class="w-full py-3.5 bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold rounded-2xl transition-all text-xs active:scale-95">時間を指定して追加</button>
+            </div>
+            <!-- よく使うメニュー：設定ページで登録したテンプレートをタップすると、その場でタイマーが始まる -->
+            <div id="template-chip-row" class="hidden flex items-center gap-2 overflow-x-auto pt-3 mt-3 border-t border-slate-100 no-scrollbar"></div>
+        </div>
+
+        <div class="flex items-center gap-2 overflow-x-auto pb-3 mb-1 no-scrollbar" id="filterBar"></div>
+        <div id="taskList" class="space-y-3 pb-6"></div>
+        <div id="emptyMessage" class="hidden text-center py-16 bg-white rounded-3xl border border-slate-200 text-slate-300">
+            <p class="text-sm font-bold">まだ記録がありません</p>
+        </div>
+    </div>
+
+    <!-- HISTORY PAGE -->
+    <div id="page-history" class="page-content">
+        <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 mb-4">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-3">
+                <div>
+                    <span class="text-xs font-extrabold text-slate-400 uppercase tracking-widest">月間合計</span>
+                    <div id="month-total" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">0h 0m</div>
+                </div>
+                <div class="text-right text-slate-500 text-xs sm:text-sm">カレンダーで日付をタップするとその日の学習量が見られます</div>
+            </div>
+            <div id="month-subject-bars" class="space-y-2"></div>
+        </div>
+
+        <div class="bg-white rounded-3xl border border-slate-200 shadow-sm mb-4 overflow-hidden">
+            <div class="flex items-center justify-between px-5 pt-5 pb-3">
+                <button aria-label="前の月へ" data-action="moveMonth" data-args="[-1]" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 transition-all">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+                </button>
+                <span id="cal-month-label" class="text-sm font-extrabold text-slate-900"></span>
+                <button aria-label="次の月へ" data-action="moveMonth" data-args="[1]" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 transition-all">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+                </button>
+            </div>
+            <div class="grid grid-cols-7 px-3 pb-1">
+                <div class="text-[10px] font-bold text-red-400 text-center py-1">日</div>
+                <div class="text-[10px] font-bold text-slate-400 text-center py-1">月</div>
+                <div class="text-[10px] font-bold text-slate-400 text-center py-1">火</div>
+                <div class="text-[10px] font-bold text-slate-400 text-center py-1">水</div>
+                <div class="text-[10px] font-bold text-slate-400 text-center py-1">木</div>
+                <div class="text-[10px] font-bold text-slate-400 text-center py-1">金</div>
+                <div class="text-[10px] font-bold text-blue-400 text-center py-1">土</div>
+            </div>
+            <div class="grid grid-cols-7 gap-1 px-3 pb-4" id="cal-grid"></div>
+        </div>
+
+        <div id="detail-panel" class="hidden bg-white rounded-3xl border border-slate-200 shadow-sm p-5 mb-6">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <div id="detail-date" class="text-sm font-extrabold text-slate-900"></div>
+                    <div id="detail-total" class="text-xs font-bold text-slate-400 mt-0.5"></div>
+                </div>
+                <button aria-label="閉じる" data-action="closeDetail" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-400 transition-all">
+                    <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <!-- 生活記録セクション -->
+            <div id="detail-life-section" class="mb-4 p-4 bg-slate-50 rounded-2xl border border-slate-100">
+                <div class="flex items-center justify-between mb-3">
+                    <h4 class="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest">生活記録</h4>
+                    <button data-action="openLifeEditModal" id="life-edit-btn" class="text-[10px] font-bold text-slate-400 hover:text-slate-700 transition-all px-2 py-1 rounded-lg bg-white border border-slate-200">編集</button>
+                </div>
+                <div id="detail-life-content" class="flex flex-wrap gap-4 text-xs font-bold text-slate-700"></div>
+            </div>
+            <div id="detail-subject-bars" class="space-y-2 mb-4"></div>
+            <div id="detail-task-list" class="space-y-2"></div>
+        </div>
+    </div>
+
+    <!-- ACCOUNT PAGE -->
+    <div id="page-account" class="page-content">
+        <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm mb-5">
+            <h2 class="text-xs font-extrabold text-slate-400 uppercase tracking-widest mb-5">ユーザー情報</h2>
+            <div class="flex items-center gap-4 mb-6">
+                <div class="w-14 h-14 rounded-full bg-slate-900 flex items-center justify-center text-white font-extrabold text-xl shrink-0" id="account-avatar">-</div>
+                <div>
+                    <div id="account-display-name" class="text-base font-extrabold text-slate-900">-</div>
+                    <div id="account-email" class="text-xs font-bold text-slate-400 mt-0.5"></div>
+                </div>
+            </div>
+            <div>
+                <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">ニックネーム</label>
+                <div class="flex gap-3">
+                    <input type="text" id="nicknameInput" placeholder="ニックネームを入力"
+                           class="flex-1 px-5 py-4 rounded-2xl border-2 border-slate-100 bg-slate-50 font-bold placeholder:text-slate-300 focus:outline-none focus:border-slate-900 focus:bg-white transition-all text-sm">
+                    <button data-action="saveNickname" class="px-6 py-4 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-2xl transition-all text-sm active:scale-95 shrink-0">保存</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ダークモード -->
+        <div class="bg-white rounded-3xl px-6 py-5 border border-slate-200 shadow-sm mb-5">
+            <div class="flex items-center gap-3 mb-3">
+                <div class="w-8 h-8 rounded-xl bg-slate-100 flex items-center justify-center shrink-0">
+                    <svg id="dark-icon" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+                </div>
+                <div>
+                    <div class="text-sm font-extrabold text-slate-900">テーマ</div>
+                    <div class="text-[10px] font-bold text-slate-400" id="dark-label">システムに従う</div>
+                </div>
+            </div>
+            <div class="flex gap-2">
+                <button data-action="setDarkPref" data-args="[&quot;system&quot;]" id="dark-btn-system"
+                        class="flex-1 py-2.5 text-xs font-bold rounded-2xl border-2 transition-all active:scale-95">
+                    <svg width="16" height="16" class="mx-auto mb-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+                    システム
+                </button>
+                <button data-action="setDarkPref" data-args="[&quot;light&quot;]" id="dark-btn-light"
+                        class="flex-1 py-2.5 text-xs font-bold rounded-2xl border-2 transition-all active:scale-95">
+                    <svg width="16" height="16" class="mx-auto mb-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+                    ライト
+                </button>
+                <button data-action="setDarkPref" data-args="[&quot;dark&quot;]" id="dark-btn-dark"
+                        class="flex-1 py-2.5 text-xs font-bold rounded-2xl border-2 transition-all active:scale-95">
+                    <svg width="16" height="16" class="mx-auto mb-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+                    ダーク
+                </button>
+            </div>
+        </div>
+
+        <!-- 科目管理 -->
+        <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm mb-5">
+            <h2 class="text-xs font-extrabold text-slate-400 uppercase tracking-widest mb-4">科目管理</h2>
+            <div id="subject-list" class="flex flex-wrap gap-2 mb-4"></div>
+            <div class="flex gap-3">
+                <input type="text" id="newSubjectInput" placeholder="科目名を入力" maxlength="10"
+                       class="flex-1 px-4 py-3 rounded-2xl border-2 border-slate-100 bg-slate-50 font-bold placeholder:text-slate-300 focus:outline-none focus:border-slate-900 focus:bg-white transition-all text-sm">
+                <button data-action="addSubject" class="px-5 py-3 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-2xl transition-all text-sm active:scale-95 shrink-0">追加</button>
+            </div>
+            <p class="text-[10px] font-bold text-slate-300 mt-3">※ デフォルトの5教科は削除できません</p>
+        </div>
+
+        <!-- インサイト -->
+        <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm mb-5">
+            <h2 class="text-xs font-extrabold text-slate-400 uppercase tracking-widest mb-4">インサイト</h2>
+            <div class="flex flex-col gap-2">
+                <button data-action="openTodos" id="insight-task-btn" class="w-full py-4 px-5 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold rounded-2xl transition-all text-sm active:scale-95 border border-slate-100 flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+                        <span>タスク</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span id="insight-task-count" class="text-[10px] font-bold text-slate-400"></span>
+                        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+                    </div>
+                </button>
+                <button data-action="openTemplates" id="insight-template-btn" class="w-full py-4 px-5 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold rounded-2xl transition-all text-sm active:scale-95 border border-slate-100 flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                        <span>よく使うメニュー</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span id="insight-template-count" class="text-[10px] font-bold text-slate-400"></span>
+                        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+                    </div>
+                </button>
+            </div>
+        </div>
+
+        <!-- ご意見箱 -->
+        <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm mb-5">
+            <h2 class="text-xs font-extrabold text-slate-400 uppercase tracking-widest mb-1">ご意見箱</h2>
+            <textarea id="feedbackInput" rows="3" maxlength="1000" placeholder="ご意見・ご要望を入力"
+                      data-counter="feedback-count"
+                      class="w-full px-4 py-3 rounded-2xl border-2 border-slate-100 bg-slate-50 font-bold placeholder:text-slate-300 focus:outline-none focus:border-slate-900 focus:bg-white transition-all text-sm resize-none"></textarea>
+            <div class="flex items-center justify-between mt-2">
+                <span id="feedback-count" class="text-[10px] font-bold text-slate-300">0 / 1000</span>
+                <button data-action="sendFeedback" id="feedback-send-btn" class="px-6 py-3 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-2xl transition-all text-sm active:scale-95">送信</button>
+            </div>
+            <div id="feedback-mine" class="mt-4 space-y-2"></div>
+        </div>
+
+        <!-- 届いたご意見 -->
+        <div id="admin-feedback-card" class="hidden bg-white rounded-3xl p-6 border border-slate-200 shadow-sm mb-5">
+            <h2 class="text-xs font-extrabold text-slate-400 uppercase tracking-widest mb-1">届いたご意見（管理者）</h2>
+            <p id="admin-feedback-summary" class="text-[10px] font-bold text-slate-400 mb-4"></p>
+            <div id="admin-feedback-list" class="space-y-3"></div>
+        </div>
+
+        <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm mb-5">
+            <h2 class="text-xs font-extrabold text-slate-400 uppercase tracking-widest mb-4">お知らせ</h2>
+            <div class="flex flex-col gap-2">
+            </div>
+        </div>
+        <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm mb-5">
+            <h2 class="text-xs font-extrabold text-slate-400 uppercase tracking-widest mb-1">記録の保存</h2>
+            <div class="flex flex-col gap-3">
+                <button data-action="exportBackupData" id="export-backup-btn" class="w-full py-4 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold rounded-2xl transition-all text-sm active:scale-95 border border-slate-100 flex items-center justify-center gap-2">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    記録をファイルに保存する
+                </button>
+                <button data-action="clickById" data-args="[&quot;backup-file-input&quot;]" class="w-full py-4 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold rounded-2xl transition-all text-sm active:scale-95 border border-slate-100 flex items-center justify-center gap-2">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                    保存したファイルから記録を戻す
+                </button>
+                <input type="file" id="backup-file-input" accept=".json" class="hidden" data-change="handleBackupFileSelect">
+                <a href="/class/index.html" class="w-full py-4 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold rounded-2xl transition-all text-sm active:scale-95 border border-slate-100 flex items-center justify-center gap-2">クラスに参加する</a>
+            </div>
+        </div>
+        <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm mb-5">
+            <h2 class="text-xs font-extrabold text-slate-400 uppercase tracking-widest mb-4">アカウント操作</h2>
+            <div class="flex flex-col gap-3">
+                <button data-action="doSignOut" class="w-full py-4 bg-red-50 hover:bg-red-100 text-red-500 font-bold rounded-2xl transition-all text-sm active:scale-95 border border-red-100">ログアウト</button>
+                <button data-action="openDeleteAccount" class="w-full py-4 bg-white hover:bg-red-50 text-red-300 hover:text-red-500 font-bold rounded-2xl transition-all text-sm active:scale-95 border border-slate-100 hover:border-red-100">アカウントを削除する</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<nav id="bottom-nav">
+    <div class="bnav-item active" data-tab="log">
+        <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+        <span>ログ</span><div class="bnav-pip"></div>
+    </div>
+    <div class="bnav-item" data-tab="history">
+        <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        <span>過去の記録</span><div class="bnav-pip"></div>
+    </div>
+    <div class="bnav-item" data-tab="account">
+        <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span>アカウント</span><div class="bnav-pip"></div>
+        <div class="bnav-badge" id="account-badge"></div>
+    </div>
+    </div>
+</nav>
+
+<!-- 生活ログ編集モーダル -->
+<div id="lifeEditModal" class="hidden fixed inset-0 bg-slate-900/60 z-[70] flex items-center justify-center p-6 backdrop-blur-sm" data-action="closeLifeEditModal">
+    <div class="bg-white rounded-3xl shadow-xl w-full max-w-sm p-6" data-stop>
+        <div class="flex items-center justify-between mb-5">
+            <div>
+                <h3 class="text-sm font-extrabold text-slate-900">生活ログを編集</h3>
+                <p id="life-edit-date-label" class="text-[10px] font-bold text-slate-400 mt-0.5"></p>
+            </div>
+            <button aria-label="閉じる" data-action="closeLifeEditModal" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-400 transition-all">
+                <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
+            </button>
+        </div>
+        <div class="flex flex-col gap-4">
+            <div>
+                <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">起床時間</label>
+                <div class="flex gap-2 items-center">
+                    <select id="lifeEditWakeH" class="flex-1 px-3 py-3 rounded-2xl border-2 border-slate-100 bg-slate-50 font-bold text-slate-700 focus:outline-none focus:border-slate-900 transition-all text-sm cursor-pointer"></select>
+                    <span class="font-extrabold text-slate-400 shrink-0">時</span>
+                    <select id="lifeEditWakeM" class="flex-1 px-3 py-3 rounded-2xl border-2 border-slate-100 bg-slate-50 font-bold text-slate-700 focus:outline-none focus:border-slate-900 transition-all text-sm cursor-pointer"></select>
+                    <span class="font-extrabold text-slate-400 shrink-0">分</span>
+                </div>
+            </div>
+            <div>
+                <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">就寝時間</label>
+                <div class="flex gap-2 items-center">
+                    <select id="lifeEditSleepH" class="flex-1 px-3 py-3 rounded-2xl border-2 border-slate-100 bg-slate-50 font-bold text-slate-700 focus:outline-none focus:border-slate-900 transition-all text-sm cursor-pointer"></select>
+                    <span class="font-extrabold text-slate-400 shrink-0">時</span>
+                    <select id="lifeEditSleepM" class="flex-1 px-3 py-3 rounded-2xl border-2 border-slate-100 bg-slate-50 font-bold text-slate-700 focus:outline-none focus:border-slate-900 transition-all text-sm cursor-pointer"></select>
+                    <span class="font-extrabold text-slate-400 shrink-0">分</span>
+                </div>
+            </div>
+            <div>
+                <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">スクリーンタイム</label>
+                <div class="flex gap-2 items-center">
+                    <select id="lifeEditScreenH" class="flex-1 px-3 py-3 rounded-2xl border-2 border-slate-100 bg-slate-50 font-bold text-slate-700 focus:outline-none focus:border-slate-900 transition-all text-sm cursor-pointer"></select>
+                    <span class="font-extrabold text-slate-400 shrink-0">時間</span>
+                    <select id="lifeEditScreenM" class="flex-1 px-3 py-3 rounded-2xl border-2 border-slate-100 bg-slate-50 font-bold text-slate-700 focus:outline-none focus:border-slate-900 transition-all text-sm cursor-pointer"></select>
+                    <span class="font-extrabold text-slate-400 shrink-0">分</span>
+                </div>
+            </div>
+        </div>
+        <div id="life-edit-err" class="text-[11px] font-bold text-red-500 mt-3 min-h-[16px]"></div>
+        <div class="flex gap-3 mt-4">
+            <button data-action="closeLifeEditModal" class="flex-1 py-3.5 bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold rounded-2xl text-sm transition-all">キャンセル</button>
+            <button data-action="saveLifeEditModal" id="life-edit-save-btn" class="flex-1 py-3.5 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-2xl text-sm transition-all active:scale-95">保存する</button>
+        </div>
+    </div>
+</div>
+
+<!-- アカウント削除確認モーダル -->
+<div id="deleteAccountModal" class="hidden fixed inset-0 bg-slate-900/60 z-[70] flex items-center justify-center p-6 backdrop-blur-sm" data-action="closeDeleteAccount">
+    <div class="bg-white rounded-3xl shadow-xl w-full max-w-sm p-6" data-stop>
+        <div class="text-center mb-5">
+            <div class="flex justify-center mb-3">
+                <div class="w-12 h-12 rounded-full bg-red-50 flex items-center justify-center">
+                    <svg width="24" height="24" fill="none" stroke="#ef4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                </div>
+            </div>
+            <h3 class="text-sm font-extrabold text-slate-900 mb-2">アカウントを削除しますか？</h3>
+            <p class="text-xs font-bold text-slate-400 leading-relaxed">この操作は取り消せません。<br>学習データ・生活ログ・設定・送ったご意見がすべて削除されます。</p>
+        </div>
+        <div class="mb-4">
+            <div id="delete-pass-wrap">
+                <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">確認のためパスワードを入力</label>
+                <input type="password" id="delete-pass-input" placeholder="パスワード" autocomplete="current-password"
+                       class="w-full px-4 py-3 rounded-2xl border-2 border-slate-100 bg-slate-50 font-bold placeholder:text-slate-300 focus:outline-none focus:border-red-300 focus:bg-white transition-all text-sm">
+            </div>
+            <div id="delete-err" class="text-[11px] font-bold text-red-500 mt-2 min-h-[16px]"></div>
+        </div>
+        <div class="flex gap-3">
+            <button data-action="closeDeleteAccount" class="flex-1 py-3.5 bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold rounded-2xl text-sm transition-all">やめる</button>
+            <button data-action="doDeleteAccount" id="delete-confirm-btn" class="flex-1 py-3.5 bg-red-500 hover:bg-red-600 text-white font-bold rounded-2xl text-sm transition-all active:scale-95">削除する</button>
+        </div>
+    </div>
+</div>
+
+<!-- バックアップ復元 確認モーダル -->
+<div id="restoreConfirmModal" class="hidden fixed inset-0 bg-slate-900/60 z-[70] flex items-center justify-center p-6 backdrop-blur-sm" data-action="closeRestoreConfirm">
+    <div class="bg-white rounded-3xl shadow-xl w-full max-w-sm p-6" data-stop>
+        <div class="text-center mb-5">
+            <div class="flex justify-center mb-3">
+                <div class="w-12 h-12 rounded-full bg-amber-50 flex items-center justify-center">
+                    <svg width="24" height="24" fill="none" stroke="#d97706" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                </div>
+            </div>
+            <h3 class="text-sm font-extrabold text-slate-900 mb-2">記録を戻しますか？</h3>
+            <p id="restore-summary-text" class="text-xs font-bold text-slate-400 leading-relaxed"></p>
+            <p class="text-[11px] font-bold text-amber-600 mt-3 bg-amber-50 rounded-xl px-3 py-2 leading-relaxed">同じ日の記録は上書きされます。あとから元には戻せません。</p>
+        </div>
+        <div id="restore-err" class="text-[11px] font-bold text-red-500 mb-2 min-h-[16px] text-center"></div>
+        <div class="flex gap-3">
+            <button data-action="closeRestoreConfirm" class="flex-1 py-3.5 bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold rounded-2xl text-sm transition-all">やめる</button>
+            <button data-action="confirmRestoreBackup" id="restore-confirm-btn" class="flex-1 py-3.5 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-2xl text-sm transition-all active:scale-95">記録を戻す</button>
+        </div>
+    </div>
+</div>
+
+<!-- バックアップ進捗モーダル -->
+<div id="backupProgressModal" class="hidden fixed inset-0 bg-slate-900/60 z-[70] flex items-center justify-center p-6 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl shadow-xl w-full max-w-sm p-6 text-center">
+        <h3 id="backup-progress-title" class="text-sm font-extrabold text-slate-900 mb-3">処理中...</h3>
+        <!-- 進捗が数値でわかるときはバーを実際の割合まで埋める。
+             割合が不明な段階は track-only にして、
+             バーの中を左右に流れるシマーだけ見せる -->
+        <div id="backup-progress-track" class="w-full h-2 bg-slate-100 rounded-full overflow-hidden mb-4 relative">
+            <div id="backup-progress-bar" class="h-full bg-slate-900 rounded-full" style="width:0%;"></div>
+        </div>
+        <p id="backup-progress-text" class="text-xs font-bold text-slate-400 mb-4">少々お待ちください</p>
+        <button type="button" id="backup-progress-cancel-btn" data-action="cancelBackupExport"
+                class="hidden w-full py-3 bg-slate-100 hover:bg-slate-200 text-slate-500 font-bold rounded-2xl transition-all text-xs active:scale-95">
+            キャンセル
+        </button>
+    </div>
+</div>
+
+<!-- お知らせモーダル -->
+<!-- タスクモーダル -->
+<div id="todoModal" class="hidden fixed inset-0 bg-slate-900/60 z-[70] flex items-center justify-center p-4 sm:p-6 backdrop-blur-sm" data-action="closeTodos">
+    <div class="bg-white rounded-3xl shadow-xl w-full sm:w-auto sm:min-w-[420px] max-w-lg flex flex-col" style="max-height:85dvh;" data-stop>
+        <div class="flex items-center justify-between px-6 py-5 border-b border-slate-100 shrink-0">
+            <div class="flex items-baseline gap-3">
+                <h3 class="text-sm font-extrabold text-slate-900">タスク</h3>
+                <span id="todo-summary" class="text-[10px] font-bold text-slate-400"></span>
+            </div>
+            <button data-action="closeTodos" aria-label="閉じる" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-400 transition-all">
+                <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
+            </button>
+        </div>
+        <div class="flex-1 overflow-y-auto overscroll-contain px-6 py-4 no-scrollbar" style="padding-bottom:1.5rem;">
+            <div class="flex gap-2 mb-2">
+                <input type="text" id="todoTitleInput" placeholder="やること（例：数学のワークp.30）" maxlength="50" autocomplete="off"
+                       class="flex-1 min-w-0 px-4 py-3 rounded-2xl border-2 border-slate-100 bg-slate-50 font-bold placeholder:text-slate-300 focus:outline-none focus:border-slate-900 focus:bg-white transition-all text-sm">
+                <button data-action="addTodo" class="shrink-0 px-5 py-3 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-2xl transition-all text-sm active:scale-95">追加</button>
+            </div>
+            <div class="flex items-center gap-2 mb-4">
+                <label for="todoDueInput" class="text-[10px] font-bold text-slate-400 shrink-0">期限（任意）</label>
+                <input type="date" id="todoDueInput" class="flex-1 min-w-0 px-3 py-2 rounded-xl border-2 border-slate-100 bg-slate-50 font-bold text-slate-700 focus:outline-none focus:border-slate-900 transition-all text-xs">
+            </div>
+            <div id="todo-list" class="space-y-2"></div>
+            <p id="todo-empty" class="hidden text-xs font-bold text-slate-300 text-center py-3">やることはまだありません</p>
+            <button data-action="clearDoneTodos" id="todo-clear-btn" class="hidden w-full mt-3 py-2.5 bg-slate-50 hover:bg-slate-100 text-slate-500 font-bold rounded-2xl transition-all text-xs">完了したものを削除する</button>
+        </div>
+    </div>
+</div>
+
+<!-- よく使うメニューモーダル -->
+<div id="templateModal" class="hidden fixed inset-0 bg-slate-900/60 z-[70] flex items-center justify-center p-4 sm:p-6 backdrop-blur-sm" data-action="closeTemplates">
+    <div class="bg-white rounded-3xl shadow-xl w-full sm:w-auto sm:min-w-[420px] max-w-lg flex flex-col" style="max-height:85dvh;" data-stop>
+        <div class="flex items-center justify-between px-6 py-5 border-b border-slate-100 shrink-0">
+            <h3 class="text-sm font-extrabold text-slate-900">よく使うメニュー</h3>
+            <button data-action="closeTemplates" aria-label="閉じる" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-400 transition-all">
+                <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
+            </button>
+        </div>
+        <div class="flex-1 overflow-y-auto overscroll-contain px-6 py-4 no-scrollbar" style="padding-bottom:1.5rem;">
+            <div id="template-edit-bar" class="hidden items-center justify-between gap-2 mb-3">
+                <div id="template-sort-row" class="hidden items-center gap-2">
+                    <button data-action="sortTemplates" data-args="[&quot;tag&quot;]" class="px-3 py-1.5 bg-slate-50 hover:bg-slate-100 border border-slate-100 text-slate-600 font-bold rounded-xl transition-all text-[11px] active:scale-95">科目順にする</button>
+                    <button data-action="sortTemplates" data-args="[&quot;name&quot;]" class="px-3 py-1.5 bg-slate-50 hover:bg-slate-100 border border-slate-100 text-slate-600 font-bold rounded-xl transition-all text-[11px] active:scale-95">名前順にする</button>
+                </div>
+                <button data-action="toggleTemplateEdit" id="template-edit-btn" class="ml-auto px-4 py-1.5 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl transition-all text-[11px] active:scale-95">編集</button>
+            </div>
+            <div id="template-manage-list" class="flex flex-col gap-2 mb-4"></div>
+            <p id="template-manage-empty" class="hidden text-[11px] font-bold text-slate-300 text-center py-3">まだ登録されていません</p>
+            <div class="flex flex-col gap-3">
+                <div class="flex gap-3">
+                    <input type="text" id="newTemplateNameInput" placeholder="学習内容を入力（例：英単語暗記）" maxlength="20"
+                           class="flex-1 px-4 py-3 rounded-2xl border-2 border-slate-100 bg-slate-50 font-bold placeholder:text-slate-300 focus:outline-none focus:border-slate-900 focus:bg-white transition-all text-sm">
+                </div>
+                <div class="flex gap-3">
+                    <select id="newTemplateTagInput" class="flex-1 px-4 py-3 rounded-2xl border-2 border-slate-100 bg-slate-50 font-bold text-slate-700 focus:outline-none focus:border-slate-900 transition-all text-sm appearance-none cursor-pointer"></select>
+                    <button data-action="addTaskTemplate" class="px-5 py-3 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-2xl transition-all text-sm active:scale-95 shrink-0">追加</button>
+                </div>
+            </div>
+            <p class="text-[10px] font-bold text-slate-300 mt-3">※ 登録できるのは12個までです</p>
+        </div>
+    </div>
+</div>
+
+<div id="manualModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl shadow-xl w-full max-w-sm p-6">
+        <h3 class="text-sm font-extrabold text-slate-900 mb-4">学習時間を手入力</h3>
+
+        <div class="flex gap-2 mb-4">
+            <button data-action="setManualMode" data-args="[&quot;duration&quot;]" id="manual-mode-duration" class="flex-1 py-2.5 text-xs font-bold rounded-2xl transition-all">経過時間</button>
+            <button data-action="setManualMode" data-args="[&quot;range&quot;]" id="manual-mode-range" class="flex-1 py-2.5 text-xs font-bold rounded-2xl transition-all">開始〜終了</button>
+        </div>
+
+        <!-- 経過時間入力 -->
+        <div id="manual-panel-duration" class="space-y-4">
+            <div>
+                <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">学習時間</label>
+                <div class="flex gap-2 items-center">
+                    <div class="flex-1">
+                        <input type="number" id="manualHoursInput" placeholder="0" min="0" inputmode="numeric"
+                               class="w-full px-3 py-4 rounded-2xl border-2 border-slate-100 bg-slate-50 font-bold text-xl text-center focus:outline-none focus:border-slate-900 transition-all">
+                        <div class="text-center text-[10px] font-bold text-slate-300 mt-1">時間</div>
+                    </div>
+                    <span class="font-extrabold text-slate-300 text-xl pb-5">:</span>
+                    <div class="flex-1">
+                        <input type="number" id="manualMinutesInput" placeholder="0" min="0" max="59" inputmode="numeric"
+                               class="w-full px-3 py-4 rounded-2xl border-2 border-slate-100 bg-slate-50 font-bold text-xl text-center focus:outline-none focus:border-slate-900 transition-all">
+                        <div class="text-center text-[10px] font-bold text-slate-300 mt-1">分</div>
+                    </div>
+                    <span class="font-extrabold text-slate-300 text-xl pb-5">:</span>
+                    <div class="flex-1">
+                        <input type="number" id="manualSecondsInput" placeholder="0" min="0" max="59" inputmode="numeric"
+                               class="w-full px-3 py-4 rounded-2xl border-2 border-slate-100 bg-slate-50 font-bold text-xl text-center focus:outline-none focus:border-slate-900 transition-all">
+                        <div class="text-center text-[10px] font-bold text-slate-300 mt-1">秒</div>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">開始時刻</label>
+                <input type="time" id="manualStartTimeInput" class="w-full px-3 py-3 rounded-2xl border-2 border-slate-100 bg-slate-50 font-bold text-slate-700 focus:outline-none focus:border-slate-900 transition-all text-sm" style="min-width:0;max-width:100%;">
+            </div>
+        </div>
+
+        <!-- 開始〜終了入力 -->
+        <div id="manual-panel-range" class="hidden space-y-3">
+            <div id="manual-range-rows" class="space-y-3"></div>
+            <button type="button" data-action="addManualRangeRow" class="w-full py-2.5 text-xs font-bold rounded-2xl border-2 border-dashed border-slate-200 text-slate-400 hover:border-slate-300 hover:text-slate-600 transition-all">
+                + 時間帯を追加
+            </button>
+            <p id="manual-range-preview" class="text-[11px] font-bold text-slate-400 text-center min-h-[16px]"></p>
+        </div>
+
+        <div class="flex gap-3 pt-2">
+            <button data-action="closeManualModal" class="flex-1 py-4 bg-slate-100 text-slate-500 font-bold rounded-2xl text-xs transition-all">戻る</button>
+            <button data-action="addManualTask" class="flex-1 py-4 bg-slate-900 text-white font-bold rounded-2xl text-xs transition-all">保存する</button>
+        </div>
+    </div>
+</div>
+
+<!-- Firebase SDKs (CDN imports) - importmap removed for broader browser support -->
+
+<!-- グローバルスタブ: モジュール読み込み前に onclick が呼ばれても安全にキューイング -->
+<script src="/assets/dash-stub.js"></script>
+<script src="/assets/actions.js"></script>
+<script src="/assets/sw-register.js"></script>
+
+<script type="module" src="/assets/dash.js"></script>
+<script type="module" src="/assets/classinfo.js"></script>
+</body>
+</html>
