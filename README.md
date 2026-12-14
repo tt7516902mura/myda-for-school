@@ -2,8 +2,6 @@
 
 学習時間の記録・生活ログ・カレンダー集計ができるPWA（Progressive Web App）です。
 
-## 以下のサイトがデモサイトです。
-https://myda.pages.dev/
 
 ## 主な機能
 
